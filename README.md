@@ -1,73 +1,129 @@
-# React + TypeScript + Vite
+# Debatium App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React frontend for the Debatium debate sparring platform. Connects to [debatium-core](../debatium-core/) backend.
 
-Currently, two official plugins are available:
+## Architecture
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+src/
+├── App.tsx                    # Router + QueryClientProvider + lazy loading
+├── main.tsx                   # React entry point
+│
+├── layouts/                   # Layout wrappers
+│   ├── ProtectedLayout.tsx    #   JWT auth guard (redirects to /login)
+│   └── RootLayout.tsx         #   Navbar + CreateSparModal + <Outlet/>
+│
+├── pages/                     # Route pages (lazy loaded)
+│   ├── LoginPage.tsx          #   Login with branding panel
+│   ├── RegisterPage.tsx       #   Register with confirm password
+│   ├── SetupPage.tsx          #   Profile setup (fetches user profile)
+│   ├── DashboardPage.tsx      #   Spar discovery + management
+│   └── NotFoundPage.tsx       #   404 page
+│
+├── forms/                     # Form components
+│   ├── LoginForm.tsx          #   Email/password login
+│   └── RegisterForm.tsx       #   Registration with validation
+│
+├── components/                # Reusable UI
+│   ├── Dashboard.tsx          #   Tabs + filters + paginated card grid
+│   ├── MatchCard.tsx          #   Spar card (join/leave/cancel/requests)
+│   ├── CreateSparModal.tsx    #   Create spar form (useMutation)
+│   ├── BasicInfo.tsx          #   Profile form with avatar picker
+│   ├── Experience.tsx         #   Tournament entry management
+│   ├── AlertBadge.tsx         #   Info/error/confirm notifications
+│   └── LazyLoader.tsx         #   Suspense fallback spinner
+│
+├── services/                  # API client layer
+│   ├── api-client.ts          #   Fetch wrapper, JWT management, auto-refresh
+│   ├── auth-api.ts            #   login, logout, register
+│   ├── profile-api.ts         #   getProfile, updateProfile
+│   └── spars-api.ts           #   All spar CRUD operations
+│
+├── stores/
+│   └── userStore.ts           #   Reactive user profile store
+│
+├── hooks/
+│   └── useUser.ts             #   React hook for user store
+│
+├── types/index.ts             #   Shared TypeScript types
+│
+└── utils/
+    ├── apiMappers.ts          #   API ↔ display format converters
+    └── sparMappers.ts         #   Raw API → MatchCard data mapper
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Prerequisites
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- Node.js 18+
+- [debatium-core](../debatium-core/) running on port 4000
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting Started
+
+```bash
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
 ```
+
+The app starts at **http://localhost:5173**.
+
+Make sure `debatium-core` is running first:
+```bash
+cd ../debatium-core
+npm run dev
+```
+
+## Route Structure
+
+| Path | Auth | Layout | Description |
+|------|------|--------|-------------|
+| `/` | -- | -- | Redirects to `/dashboard` or `/login` |
+| `/login` | Public | None | Login page |
+| `/register` | Public | None | Registration page |
+| `/setup` | Protected | Navbar | Profile setup |
+| `/dashboard` | Protected | Navbar | Spar discovery + management |
+| `*` | -- | None | 404 page |
+
+## Key Features
+
+### Authentication Flow
+1. Login/Register stores JWT tokens in `localStorage`
+2. `ProtectedLayout` checks tokens, auto-refreshes if expired
+3. `api-client.ts` attaches `Bearer` header to all requests
+4. On 401, auto-refreshes via `POST /auth/refresh`
+5. Logout clears tokens + user store
+
+### Data Fetching (React Query)
+- Dashboard uses `useQuery` for 3 spar lists (discover, my, history)
+- CreateSparModal uses `useMutation` with `invalidateQueries(["spars"])` for auto-refetch
+- Stale time: 30 seconds
+- Refresh button manually invalidates all spar queries
+
+### Color Theme
+
+Defined in `src/index.css` using Tailwind v4 `@theme`:
+
+| Name | Colors | Usage |
+|------|--------|-------|
+| `primary` | Pink/Magenta (#FAEDF5 → #3A132F) | Brand, buttons, text |
+| `secondary` | Blue/Steel (#DCECF5 → #0C161B) | Debater badges, info |
+| `accent` | Green/Lime (#C9E491 → #0F1207) | Success, confirmations |
+| `neutral` | Gray (#F1F0F1 → #242123) | Borders, muted text |
+
+Usage: `bg-primary-300`, `text-secondary-400`, `border-neutral-200`, etc.
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start dev server (port 5173) |
+| `npm run build` | Production build |
+| `npm run preview` | Preview production build |
+
+## API Connection
+
+The frontend connects to `http://localhost:4000` (configured in `src/services/api-client.ts`).
+
+Backend API docs: **http://localhost:4000/docs** (Swagger UI)
