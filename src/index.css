@@ -36,5 +36,9 @@
   --color-neutral-400: #676065;
   --color-neutral-500: #443F42;
   --color-neutral-600: #242123;
+}
 
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
 }

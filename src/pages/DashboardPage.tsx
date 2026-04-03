@@ -1,31 +1,37 @@
-import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dashboard } from "../components/Dashboard";
 import { useUser } from "../hooks/useUser";
-import { request, handleResponse } from "../services/api-client";
-import type { MatchData } from "../components/MatchCard";
+import { getAvailableSpars, getMySpars, getSparHistory } from "../services/spars-api";
+import { sparFromApi } from "../utils/sparMappers";
 
 export function DashboardPage() {
   const user = useUser();
-  const [discoverMatches, setDiscoverMatches] = useState<MatchData[]>([]);
-  const [myMatches, setMyMatches] = useState<MatchData[]>([]);
-  const [historyMatches, setHistoryMatches] = useState<MatchData[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const queryClient = useQueryClient();
 
-  const fetchSpars = async () => {
-    setIsLoading(true);
-    try {
-      const res = await request("GET", "/spars/");
-      const data = await handleResponse<MatchData[]>(res);
-      setDiscoverMatches(data);
-    } catch {
-      // API not ready yet — that's fine
-    }
-    setIsLoading(false);
+  const { data: discoverRaw = [], isLoading: loadingDiscover } = useQuery({
+    queryKey: ["spars", "discover"],
+    queryFn: getAvailableSpars,
+  });
+
+  const { data: myRaw = [], isLoading: loadingMy } = useQuery({
+    queryKey: ["spars", "my"],
+    queryFn: getMySpars,
+  });
+
+  const { data: historyRaw = [], isLoading: loadingHistory } = useQuery({
+    queryKey: ["spars", "history"],
+    queryFn: getSparHistory,
+  });
+
+  const discoverMatches = discoverRaw.map((s) => sparFromApi(s, user?.id));
+  const myMatches = myRaw.map((s) => sparFromApi(s, user?.id));
+  const historyMatches = historyRaw.map((s) => sparFromApi(s, user?.id));
+
+  const isLoading = loadingDiscover || loadingMy || loadingHistory;
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["spars"] });
   };
-
-  useEffect(() => {
-    fetchSpars();
-  }, []);
 
   return (
     <Dashboard
@@ -34,7 +40,7 @@ export function DashboardPage() {
       historyMatches={historyMatches}
       currentUsername={user?.username}
       isLoading={isLoading}
-      onRefresh={fetchSpars}
+      onRefresh={handleRefresh}
     />
   );
 }
