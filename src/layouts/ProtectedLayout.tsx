@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, Navigate } from "react-router-dom";
-import { getAccessToken, getRefreshToken } from "../services/api-client";
+
 import { getProfile } from "../services/profile-api";
 import { setUser } from "../stores/userStore";
 import { useUser } from "../hooks/useUser";
@@ -19,23 +19,17 @@ export function ProtectedLayout() {
         return;
       }
 
-      // Have access token or refresh token — try to fetch profile
-      // (api-client auto-refreshes if access token is expired but refresh token exists)
-      if (getAccessToken() || getRefreshToken()) {
-        try {
-          const profile = await getProfile();
-          setUser({
-            id: (profile.id as string) || "",
-            fullName: (profile.fullName as string) || "",
-            username: (profile.username as string) || "",
-            email: (profile.email as string) || "",
-            avatarURL: (profile.avatarURL as string) || "1",
-          });
-          setAuthenticated(true);
-        } catch {
-          setAuthenticated(false);
-        }
-      } else {
+      try {
+        const profile = await getProfile();
+        setUser({
+          id: (profile.id as string) || "",
+          fullName: (profile.fullName as string) || "",
+          username: (profile.username as string) || "",
+          email: (profile.email as string) || "",
+          avatarURL: (profile.avatarURL as string) || "1",
+        });
+        setAuthenticated(true);
+      } catch {
         setAuthenticated(false);
       }
 

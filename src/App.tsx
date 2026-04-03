@@ -3,11 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LazyLoader } from "./components/LazyLoader";
 import { ProtectedLayout } from "./layouts/ProtectedLayout";
 import { RootLayout } from "./layouts/RootLayout";
-import { getAccessToken, getRefreshToken } from "./services/api-client";
-
 function RootRedirect() {
-  const hasToken = !!(getAccessToken() || getRefreshToken());
-  return <Navigate to={hasToken ? "/dashboard" : "/login"} replace />;
+  return <Navigate to="/dashboard" replace />;
 }
 
 const LoginPage = lazy(() => import("./pages/LoginPage").then(m => ({ default: m.LoginPage })));

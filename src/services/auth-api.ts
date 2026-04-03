@@ -1,4 +1,4 @@
-import { request, handleResponse, setTokens, clearTokens } from "./api-client";
+import { request, handleResponse } from "./api-client";
 export { ApiException } from "./api-client";
 
 export interface LoginPayload {
@@ -16,8 +16,6 @@ export interface RegisterPayload {
 }
 
 export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
   user: {
     id: string;
     fullName: string;
@@ -31,18 +29,15 @@ export const login = async (payload: LoginPayload): Promise<LoginResponse> => {
   const res = await fetch("http://localhost:4000/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(payload),
   });
-  const data = await handleResponse<LoginResponse>(res);
-  setTokens(data.accessToken, data.refreshToken);
-  return data;
+  return handleResponse<LoginResponse>(res);
 };
 
 export const logout = async (): Promise<{ message: string }> => {
   const res = await request("POST", "/auth/logout");
-  const data = await handleResponse<{ message: string }>(res);
-  clearTokens();
-  return data;
+  return handleResponse<{ message: string }>(res);
 };
 
 export const register = async (
