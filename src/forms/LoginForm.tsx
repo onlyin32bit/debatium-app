@@ -133,6 +133,18 @@ export function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
         </button>
       </form>
 
+      <button
+        type="button"
+        onClick={() => {
+          setEmail("alice@test.com");
+          setPassword("TestPassword123@");
+        }}
+        className="w-full mt-4 py-3 border-2 border-dashed border-neutral-200 rounded-2xl text-sm font-bold text-neutral-400 hover:border-neutral-300 hover:text-neutral-500 transition-all flex flex-col items-center gap-0.5"
+      >
+        <span>Dev: Auto-fill test account</span>
+        <span className="text-xs font-mono text-neutral-300">alice@test.com / TestPassword123@</span>
+      </button>
+
       <div className="mt-8 pt-8 border-t border-neutral-100 text-center">
         <p className="text-sm font-medium text-neutral-300">
           Don't have an account?{" "}

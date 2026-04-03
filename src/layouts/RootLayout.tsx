@@ -5,12 +5,14 @@ import { AVATAR_PRESETS, avatarUrlFromApi } from "../utils/apiMappers";
 import { logout } from "../services/auth-api";
 import { clearUser } from "../stores/userStore";
 import { useUser } from "../hooks/useUser";
+import { CreateSparModal } from "../components/CreateSparModal";
 import logo from "../assets/logo/logo.png";
 
 export function RootLayout() {
   const navigate = useNavigate();
   const user = useUser();
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showCreateSpar, setShowCreateSpar] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const avatarSrc = user ? (avatarUrlFromApi(user.avatarURL) || AVATAR_PRESETS[0]) : AVATAR_PRESETS[0];
 
@@ -81,7 +83,7 @@ export function RootLayout() {
             </button>
 
             <button
-              onClick={() => navigate("/dashboard")}
+              onClick={() => setShowCreateSpar(true)}
               className="flex items-center gap-2 px-5 py-2.5 bg-primary-600 text-white text-sm font-bold rounded-xl hover:bg-primary-500 transition-colors shadow-md"
             >
               <Plus size={16} />
@@ -147,6 +149,15 @@ export function RootLayout() {
       <main>
         <Outlet />
       </main>
+
+      {/* Create Spar Modal */}
+      {showCreateSpar && (
+        <CreateSparModal
+          onClose={() => setShowCreateSpar(false)}
+          onCreated={() => { setShowCreateSpar(false); navigate("/dashboard"); }}
+          userName={user?.fullName || "User"}
+        />
+      )}
     </div>
   );
 }

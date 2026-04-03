@@ -1,8 +1,14 @@
 import { lazy } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LazyLoader } from "./components/LazyLoader";
 import { ProtectedLayout } from "./layouts/ProtectedLayout";
 import { RootLayout } from "./layouts/RootLayout";
+import { getAccessToken, getRefreshToken } from "./services/api-client";
+
+function RootRedirect() {
+  const hasToken = !!(getAccessToken() || getRefreshToken());
+  return <Navigate to={hasToken ? "/dashboard" : "/login"} replace />;
+}
 
 const LoginPage = lazy(() => import("./pages/LoginPage").then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("./pages/RegisterPage").then(m => ({ default: m.RegisterPage })));
@@ -14,6 +20,9 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Root — redirect based on token */}
+        <Route path="/" element={<RootRedirect />} />
+
         {/* Public — no navbar, no auth */}
         <Route path="/login" element={<LazyLoader><LoginPage /></LazyLoader>} />
         <Route path="/register" element={<LazyLoader><RegisterPage /></LazyLoader>} />
