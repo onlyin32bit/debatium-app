@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
 import { login, ApiException } from "../services/auth-api";
+import { setUser } from "../stores/userStore";
 
 interface LoginFormProps {
   onSuccess: () => void;
@@ -29,7 +30,8 @@ export function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
 
     setIsLoading(true);
     try {
-      await login({ email, password });
+      const result = await login({ email, password });
+      setUser(result.user);
       onSuccess();
     } catch (err) {
       if (err instanceof ApiException) {

@@ -9,6 +9,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { register, login, ApiException } from "../services/auth-api";
+import { setUser } from "../stores/userStore";
 
 interface RegisterFormProps {
   onSuccess: () => void;
@@ -57,7 +58,8 @@ export function RegisterForm({
     setIsLoading(true);
     try {
       await register({ fullName, username, email, password });
-      await login({ email, password });
+      const result = await login({ email, password });
+      setUser(result.user);
       onSuccess();
     } catch (err) {
       if (err instanceof ApiException) {

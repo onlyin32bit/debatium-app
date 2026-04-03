@@ -1,15 +1,33 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { LoginPage } from "./pages/LoginPage";
-import { RegisterPage } from "./pages/RegisterPage";
+import { lazy } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { LazyLoader } from "./components/LazyLoader";
+import { ProtectedLayout } from "./layouts/ProtectedLayout";
+import { RootLayout } from "./layouts/RootLayout";
+
+const LoginPage = lazy(() => import("./pages/LoginPage").then(m => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import("./pages/RegisterPage").then(m => ({ default: m.RegisterPage })));
+const SetupPage = lazy(() => import("./pages/SetupPage").then(m => ({ default: m.SetupPage })));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(m => ({ default: m.NotFoundPage })));
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/dashboard" element={<div>Dashboard (TODO)</div>} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        {/* Public — no navbar, no auth */}
+        <Route path="/login" element={<LazyLoader><LoginPage /></LazyLoader>} />
+        <Route path="/register" element={<LazyLoader><RegisterPage /></LazyLoader>} />
+
+        {/* Protected — checks JWT, redirects to /login if invalid */}
+        <Route element={<ProtectedLayout />}>
+          <Route element={<RootLayout />}>
+            <Route path="/setup" element={<LazyLoader><SetupPage /></LazyLoader>} />
+            <Route path="/dashboard" element={<LazyLoader><DashboardPage /></LazyLoader>} />
+          </Route>
+        </Route>
+
+        {/* 404 */}
+        <Route path="*" element={<LazyLoader><NotFoundPage /></LazyLoader>} />
       </Routes>
     </BrowserRouter>
   );

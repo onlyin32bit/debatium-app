@@ -39,7 +39,7 @@ export function RegisterPage() {
         {/* Right Side: Register Form */}
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center bg-white/50 overflow-y-auto">
           <RegisterForm
-            onSuccess={() => navigate("/dashboard")}
+            onSuccess={() => navigate("/setup")}
             onSwitchToLogin={() => navigate("/login")}
           />
         </div>
