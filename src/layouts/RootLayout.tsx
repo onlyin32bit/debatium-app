@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { Search, Calendar, Plus, Bell, User, LogOut } from "lucide-react";
+import { Search, Calendar, Plus, User, LogOut } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { NotificationBell } from "../components/NotificationBell";
 import { AVATAR_PRESETS, avatarUrlFromApi } from "../utils/apiMappers";
 import { logout } from "../services/auth-api";
 import { clearUser } from "../stores/userStore";
@@ -30,12 +32,15 @@ export function RootLayout() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [showDropdown]);
 
+  const queryClient = useQueryClient();
+
   const handleLogout = async () => {
     try {
       await logout();
     } catch {
       /* ignore */
     }
+    queryClient.removeQueries({ queryKey: ["notifications"] });
     clearUser();
     navigate("/login");
   };
@@ -90,9 +95,7 @@ export function RootLayout() {
               <span>Create</span>
             </button>
 
-            <button className="relative p-2.5 text-primary-400 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-colors">
-              <Bell size={18} />
-            </button>
+            <NotificationBell />
 
             {/* Avatar + Dropdown */}
             <div className="relative" ref={dropdownRef}>

@@ -14,7 +14,7 @@ import {
   Activity,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createSpar, inviteUserToSpar, type CreateSparPayload } from "../services/spars-api";
+import { createSpar, type CreateSparPayload, type InviteEntry } from "../services/spars-api";
 import { request, handleResponse, ApiException } from "../services/api-client";
 import { avatarUrlFromApi } from "../utils/apiMappers";
 import { AlertBadge } from "./AlertBadge";
@@ -25,11 +25,14 @@ import type {
 } from "../types";
 
 interface InvitedUser {
-  userId: string;
-  username: string;
+  userId?: string;
+  username?: string;
+  email?: string;
   role: "Debater" | "Judge";
   avatarUrl?: string;
 }
+
+const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 interface Props {
   onClose: () => void;
@@ -152,20 +155,22 @@ export function CreateSparModal({ onClose, onCreated, userName }: Props) {
     setSearchQuery("");
   };
 
+  const handleEmailInvite = () => {
+    const email = searchQuery.trim();
+    if (!isValidEmail(email)) return;
+    if (invitedUsers.find((u) => u.email === email)) return;
+    setInvitedUsers([
+      ...invitedUsers,
+      { email, role: "Debater" },
+    ]);
+    setSearchQuery("");
+  };
+
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: async (payload: CreateSparPayload) => {
-      const data = await createSpar(payload);
-      const sparId = data.sparId;
-      if (sparId && invitedUsers.length > 0) {
-        await Promise.allSettled(
-          invitedUsers.map((u) =>
-            inviteUserToSpar(sparId, u.userId, u.role === "Judge" ? "judge" : "debater"),
-          ),
-        );
-      }
-      return data;
+      return createSpar(payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["spars"] });
@@ -187,6 +192,11 @@ export function CreateSparModal({ onClose, onCreated, userName }: Props) {
     const levelMap: Record<string, string> = { Novice: "novice", Open: "open", Pro: "pro" };
     const jLevelMap: Record<string, string> = { Novice: "novice", Intermediate: "intermediate", Advanced: "advanced", Expert: "expert" };
 
+    const invites: InviteEntry[] = invitedUsers.map((u) => {
+      if (u.username) return { username: u.username };
+      return { email: u.email };
+    });
+
     mutation.mutate({
       name: roomName,
       time: `${dateInput} ${time}`,
@@ -195,6 +205,7 @@ export function CreateSparModal({ onClose, onCreated, userName }: Props) {
       expectedDebaterLevel: levelMap[targetLevel],
       ...(judgeLevel && myRole !== "Adjudicator" ? { expectedJudgeLevel: jLevelMap[judgeLevel] } : {}),
       ...(motion ? { motion } : {}),
+      ...(invites.length > 0 ? { invites } : {}),
     });
   };
 
@@ -419,33 +430,35 @@ export function CreateSparModal({ onClose, onCreated, userName }: Props) {
               </div>
               <div className="p-4 space-y-4 relative">
                 <div className="flex flex-wrap gap-2">
-                  {invitedUsers.map((u) => (
-                    <div
-                      key={u.username}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border ${u.role === "Judge" ? "bg-primary-50 text-primary-300 border-primary-200" : "bg-secondary-50 text-secondary-300 border-secondary-100"}`}
-                    >
-                      {u.avatarUrl && (
-                        <img
-                          src={u.avatarUrl}
-                          className="w-4 h-4 rounded-full"
-                        />
-                      )}
-                      <span>{u.username}</span>
-                      <span className="text-[10px] opacity-60">({u.role})</span>
-                      <button
-                        onClick={() =>
-                          setInvitedUsers(
-                            invitedUsers.filter(
-                              (i) => i.username !== u.username,
-                            ),
-                          )
-                        }
-                        className="hover:text-red-500 ml-1"
+                  {invitedUsers.map((u, idx) => {
+                    const key = u.username ?? u.email ?? idx;
+                    const label = u.username ? `@${u.username}` : u.email;
+                    return (
+                      <div
+                        key={key}
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border ${u.role === "Judge" ? "bg-primary-50 text-primary-300 border-primary-200" : "bg-secondary-50 text-secondary-300 border-secondary-100"}`}
                       >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  ))}
+                        {u.avatarUrl && (
+                          <img
+                            src={u.avatarUrl}
+                            className="w-4 h-4 rounded-full"
+                          />
+                        )}
+                        <span>{label}</span>
+                        <span className="text-[10px] opacity-60">({u.role})</span>
+                        <button
+                          onClick={() =>
+                            setInvitedUsers(
+                              invitedUsers.filter((_, i) => i !== idx),
+                            )
+                          }
+                          className="hover:text-red-500 ml-1"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    );
+                  })}
                   {invitedUsers.length === 0 && (
                     <p className="text-xs text-primary-400/50 italic">
                       No users invited yet.
@@ -462,11 +475,41 @@ export function CreateSparModal({ onClose, onCreated, userName }: Props) {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by name or username..."
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && isValidEmail(searchQuery.trim())) {
+                        e.preventDefault();
+                        handleEmailInvite();
+                      }
+                    }}
+                    placeholder="Search username or type an email..."
                     className="w-full pl-9 pr-4 py-3 bg-white border border-white rounded-xl text-sm font-medium text-primary-600 outline-none focus:ring-2 focus:ring-primary-200 placeholder-primary-400/40 shadow-sm"
                   />
                   {searchQuery && (
                     <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-white z-50 max-h-60 overflow-y-auto ring-1 ring-black/5">
+                      {/* Email invite option */}
+                      {isValidEmail(searchQuery.trim()) && !invitedUsers.find((u) => u.email === searchQuery.trim()) && (
+                        <button
+                          onClick={handleEmailInvite}
+                          className="w-full text-left px-4 py-3 hover:bg-primary-50/30 flex items-center justify-between border-b border-primary-400/5 transition-colors"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center">
+                              <Plus size={18} className="text-primary-400" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-primary-600">
+                                Invite by email
+                              </p>
+                              <p className="text-xs text-primary-400">
+                                {searchQuery.trim()}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="px-3 py-1.5 bg-primary-50 text-primary-400 rounded-lg text-[10px] font-black">
+                            Enter ↵
+                          </span>
+                        </button>
+                      )}
                       {isSearching ? (
                         <div className="p-4 text-center text-primary-400">
                           <Activity

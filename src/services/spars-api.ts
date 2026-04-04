@@ -1,5 +1,10 @@
 import { request, handleResponse } from "./api-client";
 
+export interface InviteEntry {
+  email?: string;
+  username?: string;
+}
+
 export interface CreateSparPayload {
   name: string;
   time: string;
@@ -8,6 +13,7 @@ export interface CreateSparPayload {
   expectedDebaterLevel: string;
   expectedJudgeLevel?: string;
   motion?: string;
+  invites?: InviteEntry[];
 }
 
 export const createSpar = async (

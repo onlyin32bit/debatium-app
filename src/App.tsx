@@ -24,6 +24,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage").then(m => ({ default: m
 const RegisterPage = lazy(() => import("./pages/RegisterPage").then(m => ({ default: m.RegisterPage })));
 const SetupPage = lazy(() => import("./pages/SetupPage").then(m => ({ default: m.SetupPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage").then(m => ({ default: m.NotificationsPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(m => ({ default: m.NotFoundPage })));
 
 function App() {
@@ -43,6 +44,7 @@ function App() {
           <Route element={<RootLayout />}>
             <Route path="/setup" element={<LazyLoader><SetupPage /></LazyLoader>} />
             <Route path="/dashboard" element={<LazyLoader><DashboardPage /></LazyLoader>} />
+            <Route path="/notifications" element={<LazyLoader><NotificationsPage /></LazyLoader>} />
           </Route>
         </Route>
 
