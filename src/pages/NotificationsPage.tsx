@@ -1,13 +1,11 @@
 import { Bell } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { getNotifications } from "../services/notifications-api";
 import { useUser } from "../hooks/useUser";
 import { NotificationCard } from "../components/NotificationCard";
 
 export function NotificationsPage() {
   const user = useUser();
-  const queryClient = useQueryClient();
-
   const { data: notifData, isLoading } = useQuery({
     queryKey: ["notifications", "list", user?.id],
     queryFn: () => getNotifications(50, 0),

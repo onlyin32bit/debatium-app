@@ -53,7 +53,7 @@ export const tournamentEntryToApi = (entry: TournamentEntry): Record<string, unk
 const tournamentEntryFromApi = (e: Record<string, unknown>): TournamentEntry => {
   const r: TournamentEntry = { id: e.id as string | undefined, name: e.name as string, year: Number(e.year), scale: Number(e.scale), rule: ruleFromApi(e.rule as string), role: roleFromApi(e.role as string) };
   const dd = e.debaterDetails as Record<string, unknown> | undefined;
-  if (dd) r.debaterDetails = { breakingRank: dd.breakingRank != null ? Number(dd.breakingRank) : null, ...(dd.achievement && { achievement: achievementFromApi(dd.achievement as string) }) };
+  if (dd) r.debaterDetails = { breakingRank: dd.breakingRank != null ? Number(dd.breakingRank) : null, ...(dd.achievement ? { achievement: achievementFromApi(dd.achievement as string) } : {}) };
   const jd = e.judgeDetails as Record<string, unknown> | undefined;
   if (jd) r.judgeDetails = { rounds: Number(jd.rounds), highestRank: rankFromApi(jd.highestRank as string) };
   return r;

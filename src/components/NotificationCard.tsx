@@ -16,7 +16,7 @@ interface Props {
   currentUserId: string;
 }
 
-export function NotificationCard({ notification: n, currentUserId }: Props) {
+export function NotificationCard({ notification: n, currentUserId: _currentUserId }: Props) {
   const queryClient = useQueryClient();
   const [actionTaken, setActionTaken] = useState<"accepted" | "declined" | null>(null);
 

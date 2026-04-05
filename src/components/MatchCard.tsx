@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Crown, Users, Video, Clock, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, Pencil, ClipboardList } from "lucide-react";
+import { Crown, Video, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, Pencil } from "lucide-react";
 import { InviteUserPanel } from "./InviteUserPanel";
 
 interface MatchUser {
@@ -81,7 +81,7 @@ function AvatarStack({ participants, judges, hostUser }: { participants: MatchUs
   );
 }
 
-export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCancel, onViewDetails, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick }: Props) {
+export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCancel, onViewDetails, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick: _onKick }: Props) {
   const [requestMode, setRequestMode] = useState(false);
   const [showMenu, setShowMenu] = useState<false | "menu" | "requests" | "invite">(false);
 
