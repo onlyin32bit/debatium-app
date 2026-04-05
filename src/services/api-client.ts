@@ -1,4 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+const VITE_MODE = import.meta.env.VITE_MODE;
+export const API_BASE = VITE_MODE === "prod"
+  ? "https://api.debatium.org"
+  : "http://localhost:4000";
+
 
 // ── Token Storage ──
 // Both tokens in localStorage for now (will move to httpOnly cookie later)

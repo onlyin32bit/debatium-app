@@ -1,4 +1,4 @@
-import { request, handleResponse, setTokens, clearTokens } from "./api-client";
+import { request, handleResponse, setTokens, clearTokens, API_BASE } from "./api-client";
 export { ApiException } from "./api-client";
 
 export interface LoginPayload {
@@ -28,7 +28,7 @@ export interface LoginResponse {
 }
 
 export const login = async (payload: LoginPayload): Promise<LoginResponse> => {
-  const res = await fetch("http://localhost:4000/auth/login", {
+  const res = await fetch(`${API_BASE}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -48,7 +48,7 @@ export const logout = async (): Promise<{ message: string }> => {
 export const register = async (
   payload: RegisterPayload,
 ): Promise<{ success: { message: string } }> => {
-  const res = await fetch("http://localhost:4000/auth/register", {
+  const res = await fetch(`${API_BASE}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
