@@ -16,8 +16,8 @@ import {
 } from "../utils/notificationHelpers";
 
 const REALTIME_ALLOWED_USERS = new Set([
-  "1f1304ab-11d8-6110-884e-a95fd28dcb8e",
-  "1e7d6a00-0000-6000-8000-000000000002",
+  "1f1304ab-11d8-6110-884e-a95fd28dcb8e", //noti@gmail.com - Noti123@
+  "1e7d6a00-0000-6000-8000-000000000002", // bob@test.com - TestPassword123@
 ]);
 
 export function NotificationBell() {
