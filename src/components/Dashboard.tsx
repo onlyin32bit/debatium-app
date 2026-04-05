@@ -13,6 +13,11 @@ interface Props {
   onRequestJoin?: (id: string, role: "Debater" | "Judge") => void;
   onQuit?: (id: string) => void;
   onCancel?: (id: string) => void;
+  onEdit?: (matchId: string) => void;
+  onInvite?: (sparId: string, userId: string, role: string) => void;
+  onAcceptRequest?: (sparId: string, targetUserId: string) => void;
+  onDeclineRequest?: (sparId: string, targetUserId: string) => void;
+  onKick?: (sparId: string, targetUserId: string) => void;
 }
 
 type ViewMode = "Discover" | "My Spars" | "History";
@@ -24,7 +29,7 @@ const ITEMS_PER_PAGE = 15;
 export function Dashboard({
   discoverMatches, myMatches, historyMatches,
   currentUsername, isLoading, onRefresh, onViewDetails,
-  onRequestJoin, onQuit, onCancel,
+  onRequestJoin, onQuit, onCancel, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick,
 }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>("Discover");
   const [isFilterExpanded, setIsFilterExpanded] = useState(false);
@@ -152,6 +157,11 @@ export function Dashboard({
             onQuit={() => onQuit?.(match.id)}
             onCancel={() => onCancel?.(match.id)}
             onViewDetails={() => onViewDetails?.(match.id)}
+            onEdit={() => onEdit?.(match.id)}
+            onInvite={onInvite}
+            onAcceptRequest={onAcceptRequest}
+            onDeclineRequest={onDeclineRequest}
+            onKick={onKick}
           />
         ))}
         {filteredMatches.length === 0 && (

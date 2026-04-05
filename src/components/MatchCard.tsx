@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Crown, Users, Video, Clock, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, ClipboardList } from "lucide-react";
+import { Crown, Users, Video, Clock, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, Pencil, ClipboardList } from "lucide-react";
+import { InviteUserPanel } from "./InviteUserPanel";
 
 interface MatchUser {
   id: string;
@@ -42,6 +43,11 @@ interface Props {
   onQuit?: () => void;
   onCancel?: () => void;
   onViewDetails?: () => void;
+  onEdit?: () => void;
+  onInvite?: (sparId: string, userId: string, role: string) => void;
+  onAcceptRequest?: (sparId: string, targetUserId: string) => void;
+  onDeclineRequest?: (sparId: string, targetUserId: string) => void;
+  onKick?: (sparId: string, targetUserId: string) => void;
 }
 
 function AvatarStack({ participants, judges, hostUser }: { participants: MatchUser[]; judges: MatchUser[]; hostUser?: string }) {
@@ -75,9 +81,9 @@ function AvatarStack({ participants, judges, hostUser }: { participants: MatchUs
   );
 }
 
-export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCancel, onViewDetails }: Props) {
+export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCancel, onViewDetails, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick }: Props) {
   const [requestMode, setRequestMode] = useState(false);
-  const [showMenu, setShowMenu] = useState<false | "menu" | "requests">(false);
+  const [showMenu, setShowMenu] = useState<false | "menu" | "requests" | "invite">(false);
 
   const isHost = match.role === "Host";
   const isParticipant = currentUsername && match.participants?.some(p => p.username === currentUsername);
@@ -233,7 +239,12 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
                   <div className="absolute bottom-full right-0 mb-2 w-40 bg-white rounded-xl shadow-xl border border-primary-50 p-1 z-50">
                     {isHost && (
                       <>
-                        <button onClick={(e) => { e.stopPropagation(); }} className="w-full text-left px-3 py-2 text-[10px] font-bold text-primary-600 hover:bg-primary-50 rounded-lg flex items-center gap-2"><UserPlus size={12} /> Invite User</button>
+                        {match.status === "Seeking" && (
+                          <button onClick={(e) => { e.stopPropagation(); setShowMenu(false); onEdit?.(); }}
+                            className="w-full text-left px-3 py-2 text-[10px] font-bold text-primary-600 hover:bg-primary-50 rounded-lg flex items-center gap-2"><Pencil size={12} /> Edit Spar</button>
+                        )}
+                        <button onClick={(e) => { e.stopPropagation(); setShowMenu("invite"); }}
+                          className="w-full text-left px-3 py-2 text-[10px] font-bold text-primary-600 hover:bg-primary-50 rounded-lg flex items-center gap-2"><UserPlus size={12} /> Invite User</button>
                         <div className="h-px bg-primary-400/5 my-1" />
                       </>
                     )}
@@ -267,13 +278,22 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
                   </div>
                 </div>
                 <div className="flex gap-1.5">
-                  <button className="p-2 bg-accent-50 text-accent-400 rounded-lg hover:bg-accent-200 transition-colors shadow-sm"><Check size={14} /></button>
-                  <button className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors shadow-sm"><X size={14} /></button>
+                  <button onClick={(e) => { e.stopPropagation(); onAcceptRequest?.(match.id, req.userId); }} className="p-2 bg-accent-50 text-accent-400 rounded-lg hover:bg-accent-200 transition-colors shadow-sm"><Check size={14} /></button>
+                  <button onClick={(e) => { e.stopPropagation(); onDeclineRequest?.(match.id, req.userId); }} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors shadow-sm"><X size={14} /></button>
                 </div>
               </div>
             ))}
           </div>
         </div>
+      )}
+
+      {/* Invite User Overlay */}
+      {showMenu === "invite" && (
+        <InviteUserPanel
+          sparId={match.id}
+          onClose={() => setShowMenu(false)}
+          onInvite={(sparId, userId, role) => { onInvite?.(sparId, userId, role); setShowMenu(false); }}
+        />
       )}
     </div>
   );

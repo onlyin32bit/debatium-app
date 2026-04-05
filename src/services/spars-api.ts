@@ -23,6 +23,22 @@ export const createSpar = async (
   return handleResponse(res);
 };
 
+export interface UpdateSparPayload {
+  sparId: string;
+  name: string;
+  time: string;
+  expectedDebaterLevel: string;
+  expectedJudgeLevel?: string;
+  motion?: string;
+}
+
+export const updateSpar = async (
+  payload: UpdateSparPayload,
+): Promise<{ message: string }> => {
+  const res = await request("PUT", "/spars/", payload);
+  return handleResponse(res);
+};
+
 export const getAvailableSpars = async (): Promise<Record<string, unknown>[]> => {
   const res = await request("GET", "/spars/");
   return handleResponse(res);
