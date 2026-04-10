@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Crown, Video, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, Pencil } from "lucide-react";
+import { Crown, Video, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, Pencil, BarChart2, PlayCircle, ClipboardList } from "lucide-react";
 import { InviteUserPanel } from "./InviteUserPanel";
 
 interface MatchUser {
@@ -16,7 +16,7 @@ interface MatchUser {
 export interface MatchData {
   id: string;
   tournamentName: string;
-  status: "Seeking" | "Matching" | "Ready" | "Live" | "Ongoing" | "Completed" | "Cancelled";
+  status: "Seeking" | "Matching" | "Ready" | "Live" | "Ongoing" | "Evaluating" | "Completed" | "Cancelled";
   date?: string;
   startTime?: string;
   format: string;
@@ -31,6 +31,7 @@ export interface MatchData {
   isPending?: boolean;
   isInvited?: boolean;
   expectedJudgeLevel?: string;
+  expectingJudge?: boolean;
   participants?: MatchUser[];
   judges?: MatchUser[];
   requests?: { id: string; userId: string; userName: string; username?: string; role: string; status: string; avatarUrl?: string; rank?: string; level?: string }[];
@@ -48,6 +49,9 @@ interface Props {
   onAcceptRequest?: (sparId: string, targetUserId: string) => void;
   onDeclineRequest?: (sparId: string, targetUserId: string) => void;
   onKick?: (sparId: string, targetUserId: string) => void;
+  onEvaluate?: () => void;
+  onStartDebate?: () => void;
+  onStartEvaluation?: () => void;
 }
 
 function AvatarStack({ participants, judges, hostUser }: { participants: MatchUser[]; judges: MatchUser[]; hostUser?: string }) {
@@ -81,7 +85,7 @@ function AvatarStack({ participants, judges, hostUser }: { participants: MatchUs
   );
 }
 
-export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCancel, onViewDetails, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick: _onKick }: Props) {
+export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCancel, onViewDetails, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick: _onKick, onEvaluate, onStartDebate, onStartEvaluation }: Props) {
   const [requestMode, setRequestMode] = useState(false);
   const [showMenu, setShowMenu] = useState<false | "menu" | "requests" | "invite">(false);
 
@@ -90,6 +94,7 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
   const isJudge = currentUsername && match.judges?.some(j => j.username === currentUsername);
   const isApproved = isParticipant || isJudge || isHost;
   const isCompleted = match.status === "Completed";
+  const isEvaluating = match.status === "Evaluating";
   const isLive = match.status === "Live";
   const isReady = match.status === "Ready";
   const isOngoing = match.status === "Ongoing";
@@ -103,6 +108,7 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
     if (isOngoing) return { text: "DEBATING", style: "text-secondary-100 font-bold" };
     if (isReady) return { text: "READY", style: "text-primary-300 font-bold animate-pulse" };
     if (match.status === "Matching") return { text: "MATCHING...", style: "text-primary-300 font-bold animate-pulse" };
+    if (isEvaluating) return { text: "EVALUATING", style: "text-amber-500 font-bold animate-pulse" };
     if (isCompleted) return { text: "DONE", style: "text-accent-300 font-bold" };
     if (match.status === "Cancelled") return { text: "Cancelled", style: "text-red-500 font-bold" };
     if (isToday && match.startTime) return { text: `Today \u2022 ${match.startTime}`, style: "text-primary-400 font-medium" };
@@ -191,7 +197,34 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
                 <XCircle size={12} /> Cancelled
               </div>
             ) : isApproved ? (
-              match.meetingLink && !isCompleted ? (
+              /* Host lifecycle action buttons — shown as primary CTA */
+              isHost && isReady ? (
+                <div className="flex flex-col gap-1.5 w-full">
+                  {match.meetingLink && (
+                    <a href={match.meetingLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+                      className="w-full py-2 bg-primary-50 text-primary-500 border border-primary-100 rounded-xl text-xs font-bold hover:bg-primary-100 transition-all flex items-center justify-center gap-1.5">
+                      <Video size={11} /> Join room
+                    </a>
+                  )}
+                  <button onClick={(e) => { e.stopPropagation(); onStartDebate?.(); }}
+                    className="w-full py-2.5 bg-secondary-500 text-white rounded-xl text-xs font-bold hover:bg-secondary-400 transition-all shadow-lg flex items-center justify-center gap-1.5">
+                    <PlayCircle size={12} /> Start Debate
+                  </button>
+                </div>
+              ) : isHost && isLive && match.expectingJudge ? (
+                <div className="flex flex-col gap-1.5 w-full">
+                  {match.meetingLink && (
+                    <a href={match.meetingLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+                      className="w-full py-2 bg-primary-50 text-primary-500 border border-primary-100 rounded-xl text-xs font-bold hover:bg-primary-100 transition-all flex items-center justify-center gap-1.5">
+                      <Video size={11} /> Join room
+                    </a>
+                  )}
+                  <button onClick={(e) => { e.stopPropagation(); onStartEvaluation?.(); }}
+                    className="w-full py-2.5 bg-amber-500 text-white rounded-xl text-xs font-bold hover:bg-amber-400 transition-all shadow-lg flex items-center justify-center gap-1.5">
+                    <PlayCircle size={12} /> Start Evaluation
+                  </button>
+                </div>
+              ) : match.meetingLink && !isCompleted && !isEvaluating ? (
                 <a href={match.meetingLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
                   className="w-full py-2.5 bg-primary-600 text-white rounded-xl text-xs font-bold hover:bg-primary-500 transition-all shadow-lg flex items-center justify-center gap-2">
                   <Video size={12} /> Join main room
@@ -201,8 +234,32 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
                   className="w-full py-2.5 bg-red-50 text-red-600 border border-red-100 rounded-xl text-xs font-bold hover:bg-red-100 transition-all shadow-sm flex items-center justify-center gap-2">
                   <XCircle size={12} /> Stop Matching
                 </button>
+              ) : isEvaluating && match.expectingJudge ? (
+                match.role === "Adjudicator" ? (
+                  <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
+                    className="w-full py-2.5 bg-primary-600 text-white rounded-xl text-xs font-bold hover:bg-primary-500 transition-all shadow-lg flex items-center justify-center gap-1.5">
+                    <ClipboardList size={12} /> Submit Ballot
+                  </button>
+                ) : isHost ? (
+                  <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
+                    className="w-full py-2.5 bg-amber-500 text-white rounded-xl text-xs font-bold hover:bg-amber-400 transition-all shadow-lg flex items-center justify-center gap-1.5">
+                    <ClipboardList size={12} /> Manage Evaluation
+                  </button>
+                ) : (
+                  <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
+                    className="w-full py-2.5 bg-primary-600 text-white rounded-xl text-xs font-bold hover:bg-primary-500 transition-all shadow-lg flex items-center justify-center gap-1.5">
+                    <ClipboardList size={12} /> Evaluate
+                  </button>
+                )
+              ) : isCompleted && match.expectingJudge ? (
+                <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
+                  className="w-full py-2.5 bg-accent-400 text-white rounded-xl text-xs font-bold hover:bg-accent-300 transition-all shadow-lg flex items-center justify-center gap-1.5">
+                  <BarChart2 size={12} /> View Results
+                </button>
               ) : isCompleted ? (
-                <button className="w-full py-2.5 border border-primary-400/10 text-primary-600 rounded-xl text-xs font-bold hover:bg-primary-50 transition-all">Rate</button>
+                <div className="w-full py-2.5 bg-accent-50/20 text-accent-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                  <CheckCircle2 size={12} /> Completed
+                </div>
               ) : (
                 <div className="w-full py-2.5 bg-accent-50/20 text-accent-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
                   <CheckCircle2 size={12} /> Confirmed
@@ -236,7 +293,7 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
                   <MoreVertical size={16} />
                 </button>
                 {showMenu === "menu" && (
-                  <div className="absolute bottom-full right-0 mb-2 w-40 bg-white rounded-xl shadow-xl border border-primary-50 p-1 z-50">
+                  <div className="absolute bottom-full right-0 mb-2 w-44 bg-white rounded-xl shadow-xl border border-primary-50 p-1 z-50">
                     {isHost && (
                       <>
                         {match.status === "Seeking" && (

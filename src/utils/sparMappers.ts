@@ -6,6 +6,7 @@ const STATUS_MAP: Record<string, MatchData["status"]> = {
   matching: "Matching",
   ready: "Ready",
   debating: "Live",
+  evaluating: "Evaluating",
   done: "Completed",
   cancelled: "Cancelled",
 };
@@ -98,6 +99,7 @@ export function sparFromApi(
     isPending,
     isInvited,
     expectedJudgeLevel: raw.expectedJudgeLevel as string | undefined,
+    expectingJudge: raw.expectingJudge as boolean | undefined,
     participants,
     judges,
     requests,

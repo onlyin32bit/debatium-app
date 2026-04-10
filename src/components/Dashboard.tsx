@@ -18,6 +18,9 @@ interface Props {
   onAcceptRequest?: (sparId: string, targetUserId: string) => void;
   onDeclineRequest?: (sparId: string, targetUserId: string) => void;
   onKick?: (sparId: string, targetUserId: string) => void;
+  onEvaluate?: (sparId: string) => void;
+  onStartDebate?: (sparId: string) => void;
+  onStartEvaluation?: (sparId: string) => void;
 }
 
 type ViewMode = "Discover" | "My Spars" | "History";
@@ -29,7 +32,7 @@ const ITEMS_PER_PAGE = 15;
 export function Dashboard({
   discoverMatches, myMatches, historyMatches,
   currentUsername, isLoading, onRefresh, onViewDetails,
-  onRequestJoin, onQuit, onCancel, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick,
+  onRequestJoin, onQuit, onCancel, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick, onEvaluate, onStartDebate, onStartEvaluation,
 }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>("Discover");
   const [isFilterExpanded, setIsFilterExpanded] = useState(false);
@@ -40,7 +43,7 @@ export function Dashboard({
 
   useEffect(() => { setCurrentPage(1); }, [viewMode, selectedFormats, selectedLevels, selectedStatus]);
 
-  const sourceMatches = viewMode === "Discover" ? discoverMatches : viewMode === "My Spars" ? myMatches : historyMatches;
+  const sourceMatches = viewMode === "Discover" ? discoverMatches : viewMode === "History" ? historyMatches : myMatches;
 
   const filteredMatches = sourceMatches.filter(m => {
     if (selectedFormats.length > 0 && !selectedFormats.includes(m.format as FormatFilter)) return false;
@@ -162,6 +165,9 @@ export function Dashboard({
             onAcceptRequest={onAcceptRequest}
             onDeclineRequest={onDeclineRequest}
             onKick={onKick}
+            onEvaluate={() => onEvaluate?.(match.id)}
+            onStartDebate={() => onStartDebate?.(match.id)}
+            onStartEvaluation={() => onStartEvaluation?.(match.id)}
           />
         ))}
         {filteredMatches.length === 0 && (
