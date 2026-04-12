@@ -15,7 +15,7 @@ interface Props {
   onBackToHistory: () => void;
 }
 
-const RANK_ORDINAL = ["1st", "2nd", "3rd", "4th"];
+
 
 export function BallotSuccess({ placements, format, motion, onViewFullBallot, onBackToHistory }: Props) {
   const sorted = [...placements].sort((a, b) => a.rank - b.rank);

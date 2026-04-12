@@ -50,14 +50,6 @@ const RANK_PLACE_STYLE = [
   "border-neutral-200 bg-white text-neutral-400",
 ];
 
-function formatDate(iso: string) {
-  try {
-    return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  } catch {
-    return iso;
-  }
-}
-
 function timeAgo(iso: string) {
   try {
     const diff = Date.now() - new Date(iso).getTime();

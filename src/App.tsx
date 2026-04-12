@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazyLoader } from "./components/LazyLoader";
 import { ProtectedLayout } from "./layouts/ProtectedLayout";
 import { RootLayout } from "./layouts/RootLayout";
-import { getAccessToken, getRefreshToken } from "./services/api-client";
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -14,11 +12,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-function RootRedirect() {
-  const hasToken = !!(getAccessToken() || getRefreshToken());
-  return <Navigate to={hasToken ? "/dashboard" : "/login"} replace />;
-}
 
 const LoginPage = lazy(() => import("./pages/LoginPage").then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("./pages/RegisterPage").then(m => ({ default: m.RegisterPage })));
@@ -34,8 +27,8 @@ function App() {
     <QueryClientProvider client={queryClient}>
     <BrowserRouter>
       <Routes>
-        {/* Root — redirect based on token */}
-        <Route path="/" element={<RootRedirect />} />
+        {/* Root — ProtectedLayout handles auth check via cookie */}
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
         {/* Public — no navbar, no auth */}
         <Route path="/login" element={<LazyLoader><LoginPage /></LazyLoader>} />

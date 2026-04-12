@@ -87,7 +87,8 @@ export function BallotPage() {
     );
   }
 
-  const members: any[] = sparRaw?.members || [];
+  const spar = sparRaw as Record<string, any> | undefined;
+  const members: any[] = spar?.members || [];
   const allMembers = members.map((m: any) => ({
     userId: m.userId as string,
     name: m.fullName as string,
@@ -96,9 +97,9 @@ export function BallotPage() {
     judgeLevel: m.judgeLevel as string | undefined,
   }));
 
-  const format: "BP" | "WSDC" = sparRaw?.rule === "wsdc" ? "WSDC" : "BP";
-  const motion: string | undefined = sparRaw?.motion;
-  const sparName: string = sparRaw?.name || "Spar";
+  const format: "BP" | "WSDC" = spar?.rule === "wsdc" ? "WSDC" : "BP";
+  const motion: string | undefined = spar?.motion;
+  const sparName: string = spar?.name || "Spar";
 
   return (
     <OfficialBallot

@@ -71,7 +71,7 @@ export function EvaluationPage() {
 
   const ballotMutation = useMutation({
     mutationFn: (payload: SubmitBallotPayload) => submitBallot(payload),
-    onSuccess: async (_data, payload) => {
+    onSuccess: async (_data, _payload) => {
       await refetchEval();
       const fresh = await getEvaluation(sparId!);
       if (fresh.ballot?.placementsJson) {
@@ -108,14 +108,15 @@ export function EvaluationPage() {
   if (evalError) return <ErrorState message={(evalError as Error)?.message || "Failed to load evaluation."} onBack={handleBack} />;
 
   // Determine user role from spar members
-  const members: any[] = sparRaw?.members || [];
+  const spar = sparRaw as Record<string, any> | undefined;
+  const members: any[] = spar?.members || [];
   const me = members.find((m: any) => m.userId === user?.id);
   const isHost = !!me?.isHost;
   const userRole: "host" | "judge" | "debater" | "unknown" = isHost ? "host" : me?.role === "judge" ? "judge" : me?.role === "debater" ? "debater" : "unknown";
 
-  const format: "BP" | "WSDC" = sparRaw?.rule === "wsdc" ? "WSDC" : "BP";
-  const motion: string | undefined = sparRaw?.motion;
-  const sparName: string = sparRaw?.name || "Spar";
+  const format: "BP" | "WSDC" = spar?.rule === "wsdc" ? "WSDC" : "BP";
+  const motion: string | undefined = spar?.motion;
+  const sparName: string = spar?.name || "Spar";
 
   const debaters = members
     .filter((m: any) => m.role === "debater" && m.status === "accepted")
