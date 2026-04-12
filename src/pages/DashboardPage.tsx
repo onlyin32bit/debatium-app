@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dashboard } from "../components/Dashboard";
 import { EditSparModal } from "../components/EditSparModal";
@@ -8,12 +9,13 @@ import {
   getAvailableSpars, getMySpars, getSparHistory,
   requestJoinSpar, leaveSpar, cancelSpar,
   acceptSparRequest, declineSparRequest, kickSparMember,
-  inviteUserToSpar,
+  inviteUserToSpar, startDebate, startEvaluation,
 } from "../services/spars-api";
 import { sparFromApi } from "../utils/sparMappers";
 
 export function DashboardPage() {
   const user = useUser();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editingSpar, setEditingSpar] = useState<MatchData | null>(null);
 
@@ -82,6 +84,16 @@ export function DashboardPage() {
     onSuccess: invalidateSpars,
   });
 
+  const startDebateMutation = useMutation({
+    mutationFn: (sparId: string) => startDebate(sparId),
+    onSuccess: invalidateSpars,
+  });
+
+  const startEvaluationMutation = useMutation({
+    mutationFn: (sparId: string) => startEvaluation(sparId),
+    onSuccess: invalidateSpars,
+  });
+
   return (
     <>
       <Dashboard
@@ -102,6 +114,9 @@ export function DashboardPage() {
         onAcceptRequest={(sparId, targetUserId) => acceptMutation.mutate({ sparId, targetUserId })}
         onDeclineRequest={(sparId, targetUserId) => declineMutation.mutate({ sparId, targetUserId })}
         onKick={(sparId, targetUserId) => kickMutation.mutate({ sparId, targetUserId })}
+        onEvaluate={(sparId) => navigate(`/evaluation/${sparId}`)}
+        onStartDebate={(sparId) => startDebateMutation.mutate(sparId)}
+        onStartEvaluation={(sparId) => startEvaluationMutation.mutate(sparId)}
       />
 
       {editingSpar && (

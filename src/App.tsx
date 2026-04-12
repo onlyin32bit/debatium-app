@@ -25,6 +25,8 @@ const RegisterPage = lazy(() => import("./pages/RegisterPage").then(m => ({ defa
 const SetupPage = lazy(() => import("./pages/SetupPage").then(m => ({ default: m.SetupPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage").then(m => ({ default: m.NotificationsPage })));
+const EvaluationPage = lazy(() => import("./pages/EvaluationPage").then(m => ({ default: m.EvaluationPage })));
+const BallotPage = lazy(() => import("./pages/BallotPage").then(m => ({ default: m.BallotPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(m => ({ default: m.NotFoundPage })));
 
 function App() {
@@ -45,6 +47,8 @@ function App() {
             <Route path="/setup" element={<LazyLoader><SetupPage /></LazyLoader>} />
             <Route path="/dashboard" element={<LazyLoader><DashboardPage /></LazyLoader>} />
             <Route path="/notifications" element={<LazyLoader><NotificationsPage /></LazyLoader>} />
+            <Route path="/evaluation/:sparId" element={<LazyLoader><EvaluationPage /></LazyLoader>} />
+            <Route path="/ballot/:sparId" element={<LazyLoader><BallotPage /></LazyLoader>} />
           </Route>
         </Route>
 

@@ -126,3 +126,24 @@ export const cancelSpar = async (
   const res = await request("DELETE", "/spars/", { sparId });
   return handleResponse(res);
 };
+
+export const startDebate = async (
+  sparId: string,
+): Promise<{ message: string }> => {
+  const res = await request("POST", "/spars/start-debate", { sparId });
+  return handleResponse(res);
+};
+
+export const startEvaluation = async (
+  sparId: string,
+): Promise<{ message: string }> => {
+  const res = await request("POST", "/spars/start-evaluation", { sparId });
+  return handleResponse(res);
+};
+
+export const completeSpar = async (
+  sparId: string,
+): Promise<{ message: string }> => {
+  const res = await request("POST", "/spars/complete", { sparId });
+  return handleResponse(res);
+};
