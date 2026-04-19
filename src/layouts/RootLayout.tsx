@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { Search, Calendar, Plus, User, LogOut } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NotificationBell } from "../components/NotificationBell";
 import { AVATAR_PRESETS, avatarUrlFromApi } from "../utils/apiMappers";
 import { logout } from "../services/auth-api";
@@ -9,14 +9,25 @@ import { clearUser } from "../stores/userStore";
 import { useUser } from "../hooks/useUser";
 import { CreateSparModal } from "../components/CreateSparModal";
 import logo from "../assets/logo/logo.png";
+import coinSvg from "../assets/coin.svg";
+import { getWalletBalance } from "../services/wallet-api";
 
 export function RootLayout() {
   const navigate = useNavigate();
   const user = useUser();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showCreateSpar, setShowCreateSpar] = useState(false);
+  const [showCoinDropdown, setShowCoinDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const coinDropdownRef = useRef<HTMLDivElement>(null);
   const avatarSrc = user ? (avatarUrlFromApi(user.avatarURL) || AVATAR_PRESETS[0]) : AVATAR_PRESETS[0];
+
+  const { data: balanceData } = useQuery({
+    queryKey: ["walletBalance"],
+    queryFn: getWalletBalance,
+    refetchInterval: 30000,
+  });
+  const coins = balanceData?.availableBalance || 0;
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -27,10 +38,16 @@ export function RootLayout() {
       ) {
         setShowDropdown(false);
       }
+      if (
+        coinDropdownRef.current &&
+        !coinDropdownRef.current.contains(e.target as Node)
+      ) {
+        setShowCoinDropdown(false);
+      }
     };
-    if (showDropdown) document.addEventListener("mousedown", handleClick);
+    if (showDropdown || showCoinDropdown) document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
-  }, [showDropdown]);
+  }, [showDropdown, showCoinDropdown]);
 
   const queryClient = useQueryClient();
 
@@ -94,6 +111,38 @@ export function RootLayout() {
               <Plus size={16} />
               <span>Create</span>
             </button>
+
+            {/* Coin Dropdown */}
+            <div className="relative" ref={coinDropdownRef}>
+              <button
+                onClick={() => setShowCoinDropdown(!showCoinDropdown)}
+                className="flex items-center gap-2 px-3 py-2 bg-yellow-50 hover:bg-yellow-100 border border-yellow-200 rounded-xl transition-colors shadow-sm"
+              >
+                <img src={coinSvg} alt="Coins" className="w-5 h-5" />
+                <span className="font-bold text-yellow-600 text-sm">{coins}</span>
+              </button>
+
+              {showCoinDropdown && (
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-primary-50 py-4 z-50">
+                  <div className="flex flex-col items-center px-5 mb-4">
+                    <img src={coinSvg} alt="Coins" className="w-12 h-12 mb-2 drop-shadow-md" />
+                    <p className="text-sm font-semibold text-primary-400">Total Balance</p>
+                    <p className="text-2xl font-black text-yellow-500">{coins}</p>
+                  </div>
+                  <div className="px-5">
+                    <button
+                      onClick={() => {
+                        setShowCoinDropdown(false);
+                        navigate("/coins");
+                      }}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600 text-white text-sm font-bold rounded-xl transition-all shadow-md shadow-yellow-200"
+                    >
+                      <span>Buy More Coins</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <NotificationBell />
 

@@ -23,6 +23,8 @@ const BallotPage = lazy(() => import("./pages/BallotPage").then(m => ({ default:
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(m => ({ default: m.NotFoundPage })));
 const WalletPage = lazy(() => import("./pages/WalletPage").then(m => ({ default: m.WalletPage })));
 const WalletResultPage = lazy(() => import("./pages/WalletResultPage").then(m => ({ default: m.WalletResultPage })));
+const CoinsPage = lazy(() => import("./pages/CoinsPage").then(m => ({ default: m.CoinsPage })));
+const CoinsResultPage = lazy(() => import("./pages/CoinsResultPage").then(m => ({ default: m.CoinsResultPage })));
 
 function App() {
   return (
@@ -47,6 +49,9 @@ function App() {
             <Route path="/wallet" element={<LazyLoader><WalletPage /></LazyLoader>} />
             <Route path="/wallet/success" element={<LazyLoader><WalletResultPage /></LazyLoader>} />
             <Route path="/wallet/cancel" element={<LazyLoader><WalletResultPage /></LazyLoader>} />
+            <Route path="/coins" element={<LazyLoader><CoinsPage /></LazyLoader>} />
+            <Route path="/coins/success" element={<LazyLoader><CoinsResultPage /></LazyLoader>} />
+            <Route path="/coins/cancel" element={<LazyLoader><CoinsResultPage /></LazyLoader>} />
           </Route>
         </Route>
 
