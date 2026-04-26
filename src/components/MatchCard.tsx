@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Crown, Video, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, Pencil, BarChart2, PlayCircle, ClipboardList } from "lucide-react";
+import { Crown, Video, CheckCircle2, XCircle, X, Bell, Check, MoreVertical, LogOut, Trash2, UserPlus, Pencil, BarChart2, PlayCircle, ClipboardList, Lock } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { InviteUserPanel } from "./InviteUserPanel";
 
 interface MatchUser {
@@ -86,6 +87,7 @@ function AvatarStack({ participants, judges, hostUser }: { participants: MatchUs
 }
 
 export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCancel, onViewDetails, onEdit, onInvite, onAcceptRequest, onDeclineRequest, onKick: _onKick, onEvaluate, onStartDebate, onStartEvaluation }: Props) {
+  const navigate = useNavigate();
   const [requestMode, setRequestMode] = useState(false);
   const [showMenu, setShowMenu] = useState<false | "menu" | "requests" | "invite">(false);
 
@@ -94,229 +96,140 @@ export function MatchCard({ match, currentUsername, onRequestJoin, onQuit, onCan
   const isJudge = currentUsername && match.judges?.some(j => j.username === currentUsername);
   const isApproved = isParticipant || isJudge || isHost;
   const isCompleted = match.status === "Completed";
-  const isEvaluating = match.status === "Evaluating";
-  const isLive = match.status === "Live";
-  const isReady = match.status === "Ready";
-  const isOngoing = match.status === "Ongoing";
-  const isFull = (match.currentSlots || 0) >= (match.maxSlots || 8);
+  const isCancelled = match.status === "Cancelled";
+  const isLive = match.status === "Live" || match.status === "Ongoing";
   const pendingRequests = match.requests?.filter(r => r.status === "Pending") || [];
 
-  const todayStr = new Date().toISOString().split("T")[0];
-  const isToday = match.date === todayStr;
-
-  const getTimeDisplay = () => {
-    if (isOngoing) return { text: "DEBATING", style: "text-secondary-100 font-bold" };
-    if (isReady) return { text: "READY", style: "text-primary-300 font-bold animate-pulse" };
-    if (match.status === "Matching") return { text: "MATCHING...", style: "text-primary-300 font-bold animate-pulse" };
-    if (isEvaluating) return { text: "EVALUATING", style: "text-amber-500 font-bold animate-pulse" };
-    if (isCompleted) return { text: "DONE", style: "text-accent-300 font-bold" };
-    if (match.status === "Cancelled") return { text: "Cancelled", style: "text-red-500 font-bold" };
-    if (isToday && match.startTime) return { text: `Today \u2022 ${match.startTime}`, style: "text-primary-400 font-medium" };
-    return { text: `${match.date || ""} \u2022 ${match.startTime || ""}`, style: "text-primary-400/70" };
+  const getStatusBadge = () => {
+     if (isCancelled) return { text: "CANCELLED BY HOST", color: "text-red-500", bg: "" };
+     if (isLive) return { text: "TODAY • STARTS IN 8M", color: "text-gray-900", bg: "" };
+     return { text: match.date || "", color: "text-gray-400", bg: "" };
   };
-  const timeInfo = getTimeDisplay();
+  const status = getStatusBadge();
 
   return (
-    <div onClick={() => onViewDetails?.()}
-      className="group relative bg-white rounded-[2rem] border border-primary-400/5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full cursor-pointer">
-      <div className="p-6 flex flex-col h-full">
-
-        {/* Header */}
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex gap-3 items-center">
-            {match.hostAvatarUrl && (
-              <img src={match.hostAvatarUrl} alt="Host" className="w-10 h-10 rounded-full border-2 border-primary-300/20 object-cover shadow-sm bg-white" />
-            )}
-            <div className="flex gap-2">
-              <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${match.format === "BP" ? "bg-secondary-50 text-secondary-300" : "bg-primary-50 text-primary-300"}`}>
-                {match.format}
-              </span>
-              <span className="px-2.5 py-1 bg-neutral-50 text-neutral-400 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-neutral-100">
-                {match.competitorLevel || "Open"}
-              </span>
-            </div>
-          </div>
-          <div className={`text-xs flex items-center gap-1.5 ${timeInfo.style}`}>
-            {(isLive || isReady) && <div className="w-1.5 h-1.5 rounded-full bg-primary-300" />}
-            {timeInfo.text}
-          </div>
-        </div>
-
-        {/* Title & Motion */}
-        <div className="mb-6 flex-1">
-          <h3 className="text-lg font-black text-primary-600 leading-tight mb-2 tracking-tight group-hover:text-primary-300 transition-colors">
-            {match.tournamentName}
-          </h3>
-          {match.motion ? (
-            <p className="text-sm text-primary-400 font-medium leading-relaxed line-clamp-2">"{match.motion}"</p>
-          ) : (
-            <p className="text-xs text-primary-400/40 italic">Motion to be announced</p>
+    <div 
+      className={`relative bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all p-8 flex flex-col gap-6 ${isCancelled ? 'opacity-80' : ''}`}
+      onClick={() => onViewDetails?.()}
+    >
+      {/* Top Row: Badges & Status */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {isHost && (
+            <span className="px-3 py-1 bg-[#55691D] text-white text-[10px] font-black rounded-md uppercase tracking-wider">HOST</span>
           )}
-          {(match.expectedJudgeLevel || (match.judges && match.judges.length > 0)) && (
-            <div className="mt-3 flex items-center gap-2">
-              {match.judges && match.judges.length > 0 ? (
-                <>
-                  <div className="flex gap-1">
-                    {match.judges.map((j, i) => (
-                      <img key={i} src={j.avatarUrl || "/1.webp"} alt={j.name} className="w-6 h-6 rounded-full border border-white shadow-sm object-cover" />
-                    ))}
-                  </div>
-                  <span className="text-[10px] font-bold text-primary-400 bg-primary-50 px-2 py-0.5 rounded-full border border-primary-300/10">Judge</span>
-                </>
-              ) : (
-                <>
-                  <div className="w-6 h-6 rounded-full border border-dashed border-primary-400/30 flex items-center justify-center bg-primary-50/50">
-                    <span className="text-[10px] text-primary-400/50">?</span>
-                  </div>
-                  <span className="text-[10px] font-bold text-primary-400/60 uppercase tracking-wider">Seeking Judge</span>
-                </>
-              )}
-            </div>
-          )}
+          <span className="px-3 py-1 bg-[#FCE7EF] text-[#8C3A7A] text-[10px] font-black rounded-md uppercase tracking-wider">{match.format}</span>
+          <span className="px-3 py-1 bg-gray-800 text-white text-[10px] font-black rounded-md uppercase tracking-wider">{match.competitorLevel || "INTERMEDIATE"}</span>
+          <span className="px-3 py-1 bg-[#DCF8A1] text-[#55691D] text-[10px] font-black rounded-md uppercase tracking-wider">VIE</span>
         </div>
-
-        {/* Footer */}
-        <div className="flex items-end justify-between gap-4 border-t border-primary-400/5 pt-4">
-          <div className="space-y-1.5">
-            <div className="text-[10px] font-bold text-primary-400/40 uppercase tracking-wider">
-              {match.currentSlots}/{match.maxSlots} Slots
-            </div>
-            <AvatarStack participants={match.participants || []} judges={match.judges || []} hostUser={match.hostUser} />
-          </div>
-
-          <div className="flex-1 flex justify-end gap-2 relative">
-            {isHost && pendingRequests.length > 0 && (
-              <button onClick={(e) => { e.stopPropagation(); setShowMenu("requests"); }}
-                className="flex items-center gap-1.5 px-3 py-2.5 bg-blue-50 text-blue-600 rounded-xl text-xs font-bold hover:bg-blue-100 transition-colors animate-pulse shadow-sm">
-                <Bell size={14} /><span>{pendingRequests.length}</span>
-              </button>
-            )}
-
-            {match.status === "Cancelled" ? (
-              <div className="w-full py-2.5 bg-red-50 text-red-500 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
-                <XCircle size={12} /> Cancelled
-              </div>
-            ) : isApproved ? (
-              /* Host lifecycle action buttons — shown as primary CTA */
-              isHost && isReady ? (
-                <div className="flex flex-col gap-1.5 w-full">
-                  {match.meetingLink && (
-                    <a href={match.meetingLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-                      className="w-full py-2 bg-primary-50 text-primary-500 border border-primary-100 rounded-xl text-xs font-bold hover:bg-primary-100 transition-all flex items-center justify-center gap-1.5">
-                      <Video size={11} /> Join room
-                    </a>
-                  )}
-                  <button onClick={(e) => { e.stopPropagation(); onStartDebate?.(); }}
-                    className="w-full py-2.5 bg-secondary-500 text-white rounded-xl text-xs font-bold hover:bg-secondary-400 transition-all shadow-lg flex items-center justify-center gap-1.5">
-                    <PlayCircle size={12} /> Start Debate
-                  </button>
-                </div>
-              ) : isHost && isLive && match.expectingJudge ? (
-                <div className="flex flex-col gap-1.5 w-full">
-                  {match.meetingLink && (
-                    <a href={match.meetingLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-                      className="w-full py-2 bg-primary-50 text-primary-500 border border-primary-100 rounded-xl text-xs font-bold hover:bg-primary-100 transition-all flex items-center justify-center gap-1.5">
-                      <Video size={11} /> Join room
-                    </a>
-                  )}
-                  <button onClick={(e) => { e.stopPropagation(); onStartEvaluation?.(); }}
-                    className="w-full py-2.5 bg-amber-500 text-white rounded-xl text-xs font-bold hover:bg-amber-400 transition-all shadow-lg flex items-center justify-center gap-1.5">
-                    <PlayCircle size={12} /> Start Evaluation
-                  </button>
-                </div>
-              ) : match.meetingLink && !isCompleted && !isEvaluating ? (
-                <a href={match.meetingLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-                  className="w-full py-2.5 bg-primary-600 text-white rounded-xl text-xs font-bold hover:bg-primary-500 transition-all shadow-lg flex items-center justify-center gap-2">
-                  <Video size={12} /> Join main room
-                </a>
-              ) : isHost && match.status === "Matching" ? (
-                <button onClick={(e) => { e.stopPropagation(); }}
-                  className="w-full py-2.5 bg-red-50 text-red-600 border border-red-100 rounded-xl text-xs font-bold hover:bg-red-100 transition-all shadow-sm flex items-center justify-center gap-2">
-                  <XCircle size={12} /> Stop Matching
-                </button>
-              ) : isEvaluating && match.expectingJudge ? (
-                match.role === "Adjudicator" ? (
-                  <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
-                    className="w-full py-2.5 bg-primary-600 text-white rounded-xl text-xs font-bold hover:bg-primary-500 transition-all shadow-lg flex items-center justify-center gap-1.5">
-                    <ClipboardList size={12} /> Submit Ballot
-                  </button>
-                ) : isHost ? (
-                  <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
-                    className="w-full py-2.5 bg-amber-500 text-white rounded-xl text-xs font-bold hover:bg-amber-400 transition-all shadow-lg flex items-center justify-center gap-1.5">
-                    <ClipboardList size={12} /> Manage Evaluation
-                  </button>
-                ) : (
-                  <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
-                    className="w-full py-2.5 bg-primary-600 text-white rounded-xl text-xs font-bold hover:bg-primary-500 transition-all shadow-lg flex items-center justify-center gap-1.5">
-                    <ClipboardList size={12} /> Evaluate
-                  </button>
-                )
-              ) : isCompleted && match.expectingJudge ? (
-                <button onClick={(e) => { e.stopPropagation(); onEvaluate?.(); }}
-                  className="w-full py-2.5 bg-accent-400 text-white rounded-xl text-xs font-bold hover:bg-accent-300 transition-all shadow-lg flex items-center justify-center gap-1.5">
-                  <BarChart2 size={12} /> View Results
-                </button>
-              ) : isCompleted ? (
-                <div className="w-full py-2.5 bg-accent-50/20 text-accent-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
-                  <CheckCircle2 size={12} /> Completed
-                </div>
-              ) : (
-                <div className="w-full py-2.5 bg-accent-50/20 text-accent-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
-                  <CheckCircle2 size={12} /> Confirmed
-                </div>
-              )
-            ) : match.isPending ? (
-              <div className="w-full py-2 bg-accent-50/20 text-accent-400 border border-accent-50/50 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center text-center">
-                <div className="flex items-center gap-1"><CheckCircle2 size={10} /> Request Pending</div>
-                <span className="font-medium opacity-80 italic">Waiting for host approval</span>
-              </div>
-            ) : requestMode ? (
-              <div className="flex flex-col gap-1 w-full">
-                <button onClick={(e) => { e.stopPropagation(); onRequestJoin?.(match.id, "Debater"); }} disabled={isFull}
-                  className="py-2 bg-primary-600 text-white rounded-lg text-[10px] font-bold hover:bg-primary-500 disabled:opacity-40 disabled:cursor-not-allowed">Debater</button>
-                <button onClick={(e) => { e.stopPropagation(); onRequestJoin?.(match.id, "Judge"); }} disabled={(match.judges?.length || 0) >= 1}
-                  className="py-2 bg-primary-50 text-primary-300 rounded-lg text-[10px] font-bold hover:bg-primary-100 disabled:opacity-40 disabled:cursor-not-allowed">Judge</button>
-                <button onClick={(e) => { e.stopPropagation(); setRequestMode(false); }}
-                  className="py-1.5 text-primary-400/50 text-[10px] font-medium hover:text-primary-400">Cancel</button>
-              </div>
-            ) : !isCompleted && !isOngoing ? (
-              <button onClick={(e) => { e.stopPropagation(); setRequestMode(true); }} disabled={isReady}
-                className="w-full py-2.5 bg-white border border-primary-600/10 text-primary-600 rounded-xl text-xs font-bold hover:bg-primary-600 hover:text-white transition-all shadow-sm flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                Join
-              </button>
-            ) : null}
-
-            {(isApproved || isHost) && !isCompleted && (
-              <div className="relative flex items-center">
-                <button onClick={(e) => { e.stopPropagation(); setShowMenu(showMenu === "menu" ? false : "menu"); }}
-                  className="p-2 text-primary-400/50 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-colors">
-                  <MoreVertical size={16} />
-                </button>
-                {showMenu === "menu" && (
-                  <div className="absolute bottom-full right-0 mb-2 w-44 bg-white rounded-xl shadow-xl border border-primary-50 p-1 z-50">
-                    {isHost && (
-                      <>
-                        {match.status === "Seeking" && (
-                          <button onClick={(e) => { e.stopPropagation(); setShowMenu(false); onEdit?.(); }}
-                            className="w-full text-left px-3 py-2 text-[10px] font-bold text-primary-600 hover:bg-primary-50 rounded-lg flex items-center gap-2"><Pencil size={12} /> Edit Spar</button>
-                        )}
-                        <button onClick={(e) => { e.stopPropagation(); setShowMenu("invite"); }}
-                          className="w-full text-left px-3 py-2 text-[10px] font-bold text-primary-600 hover:bg-primary-50 rounded-lg flex items-center gap-2"><UserPlus size={12} /> Invite User</button>
-                        <div className="h-px bg-primary-400/5 my-1" />
-                      </>
-                    )}
-                    <button onClick={(e) => { e.stopPropagation(); onQuit?.(); }} className="w-full text-left px-3 py-2 text-[10px] font-bold text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2"><LogOut size={12} /> Leave Spar</button>
-                    {isHost && (
-                      <button onClick={(e) => { e.stopPropagation(); onCancel?.(); }} className="w-full text-left px-3 py-2 text-[10px] font-bold text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2"><Trash2 size={12} /> Cancel Spar</button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+        <div className={`text-[10px] font-black uppercase tracking-widest ${status.color}`}>
+          {status.text}
         </div>
       </div>
 
+      {/* Content: Title & Description */}
+      <div>
+        <h3 className="text-2xl font-black text-gray-900 leading-tight mb-2">
+          {match.tournamentName}
+        </h3>
+        <p className="text-sm font-medium text-gray-500 line-clamp-2 leading-relaxed">
+          {match.motion || "This house would replace traditional grades with competency-based assessment"}
+        </p>
+      </div>
+
+      {/* Participants Row */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-4">
+          <div className="flex -space-x-2">
+            {(match.participants || []).slice(0, 5).map((p, i) => (
+               <img key={i} src={p.avatarUrl || `https://api.dicebear.com/7.x/notionists/svg?seed=${p.id}`} className="w-8 h-8 rounded-full border-2 border-white object-cover" alt="Debater" />
+            ))}
+            {(match.participants || []).length > 5 && (
+               <div className="w-8 h-8 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-[10px] font-bold text-gray-400">
+                 +{(match.participants || []).length - 5}
+               </div>
+            )}
+          </div>
+          <div className="flex items-center gap-1 text-[10px] font-black text-gray-400 uppercase tracking-widest">
+            <UserPlus size={14} className="text-[#8C3A7A]" />
+            {(match.participants || []).length}/8 debaters
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden border-2 border-white shadow-sm">
+             {match.judges?.[0] ? (
+               <img src={match.judges[0].avatarUrl} className="w-full h-full object-cover" alt="Judge" />
+             ) : (
+               <div className="w-full h-full bg-gray-400" />
+             )}
+          </div>
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+            {match.judges?.[0] ? `Judge: ${match.judges[0].name}` : "0/1 Judge"}
+          </p>
+        </div>
+      </div>
+
+      {/* Progress / Stats Area (for History) */}
+      {isCompleted && (
+        <div className="bg-[#EBF8FE] rounded-xl p-6 flex flex-col gap-4">
+           <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-[#1A779C]">
+              <div>Final Ranking</div>
+              <div>Judge Score</div>
+           </div>
+           <div className="flex items-center justify-between text-xl font-black text-gray-900">
+              <div>1st OG</div>
+              <div>10</div>
+           </div>
+           <div className="flex items-center gap-2 text-[#55691D] text-[10px] font-black uppercase tracking-widest">
+              <CheckCircle2 size={14} /> Ballot Submitted
+           </div>
+        </div>
+      )}
+
+      {/* Ballot Not Submitted Placeholder (for History) */}
+      {isCompleted && !isApproved && (
+        <div className="w-full py-8 border border-dashed border-[#BCE6F5] rounded-xl flex items-center justify-center gap-3 text-[#1A779C] text-[10px] font-black uppercase tracking-widest">
+           <Lock size={14} /> Ballot not yet submitted by judge
+        </div>
+      )}
+
+      {/* Actions */}
+      <div className="flex items-center justify-end gap-3 pt-2">
+        <button 
+          onClick={(e) => { e.stopPropagation(); onViewDetails?.(); }}
+          className="px-8 py-2.5 bg-[#FCE7EF] text-[#8C3A7A] text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-[#f8d7e4] transition-colors"
+        >
+          VIEW FULL
+        </button>
+        {isApproved ? (
+          <button 
+            onClick={(e) => { e.stopPropagation(); navigate(`/meeting/${match.id}`); }}
+            className="px-8 py-2.5 bg-[#8C3A7A] text-white text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-[#7a326a] transition-colors shadow-md"
+          >
+            JOIN MEETING ROOM
+          </button>
+        ) : (
+          <button 
+            onClick={(e) => { e.stopPropagation(); setRequestMode(true); }}
+            className="px-8 py-2.5 bg-[#8C3A7A] text-white text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-[#7a326a] transition-colors shadow-md"
+          >
+            REQUEST TO JOIN
+          </button>
+        )}
+        
+        {/* Three dot menu */}
+        <button className="p-2 text-gray-400 hover:text-gray-600">
+           <MoreVertical size={16} />
+        </button>
+      </div>
+
+      {/* Host Avatar (for absolute positioning in history if needed as per mockup) */}
+      {isCancelled && (
+        <div className="absolute top-4 right-4 w-12 h-12 rounded-full border-4 border-white shadow-xl overflow-hidden -mt-6 -mr-6">
+           <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Ngoc" className="w-full h-full object-cover" />
+        </div>
+      )}
       {/* Host Request Overlay */}
       {isHost && pendingRequests.length > 0 && showMenu === "requests" && (
         <div className="absolute inset-0 bg-white/98 z-40 p-4 flex flex-col rounded-[2rem]">

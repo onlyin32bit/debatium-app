@@ -13,8 +13,7 @@ const queryClient = new QueryClient({
   },
 });
 
-const LoginPage = lazy(() => import("./pages/LoginPage").then(m => ({ default: m.LoginPage })));
-const RegisterPage = lazy(() => import("./pages/RegisterPage").then(m => ({ default: m.RegisterPage })));
+const AuthPage = lazy(() => import("./pages/AuthPage").then(m => ({ default: m.AuthPage })));
 const SetupPage = lazy(() => import("./pages/SetupPage").then(m => ({ default: m.SetupPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage").then(m => ({ default: m.NotificationsPage })));
@@ -35,8 +34,8 @@ function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
         {/* Public — no navbar, no auth */}
-        <Route path="/login" element={<LazyLoader><LoginPage /></LazyLoader>} />
-        <Route path="/register" element={<LazyLoader><RegisterPage /></LazyLoader>} />
+        <Route path="/login" element={<LazyLoader><AuthPage /></LazyLoader>} />
+        <Route path="/register" element={<LazyLoader><AuthPage /></LazyLoader>} />
 
         {/* Protected — checks JWT, redirects to /login if invalid */}
         <Route element={<ProtectedLayout />}>

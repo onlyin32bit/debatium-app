@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dashboard } from "../components/Dashboard";
 import { EditSparModal } from "../components/EditSparModal";
+import { CreateSparModal } from "../components/CreateSparModal";
 import type { MatchData } from "../components/MatchCard";
 import { useUser } from "../hooks/useUser";
 import {
@@ -18,6 +19,7 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editingSpar, setEditingSpar] = useState<MatchData | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
 
   const { data: discoverRaw = [], isLoading: loadingDiscover } = useQuery({
     queryKey: ["spars", "discover"],
@@ -103,6 +105,7 @@ export function DashboardPage() {
         currentUsername={user?.username}
         isLoading={isLoading}
         onRefresh={invalidateSpars}
+        onHostSpar={() => setShowCreate(true)}
         onRequestJoin={(id, role) => joinMutation.mutate({ id, role: role === "Judge" ? "judge" : "debater" })}
         onQuit={(id) => leaveMutation.mutate(id)}
         onCancel={(id) => cancelMutation.mutate(id)}
@@ -124,6 +127,14 @@ export function DashboardPage() {
           match={editingSpar}
           onClose={() => setEditingSpar(null)}
           onUpdated={() => { setEditingSpar(null); invalidateSpars(); }}
+        />
+      )}
+
+      {showCreate && (
+        <CreateSparModal
+          onClose={() => setShowCreate(false)}
+          onCreated={() => { setShowCreate(false); invalidateSpars(); }}
+          userName={user?.fullName || "User"}
         />
       )}
     </>

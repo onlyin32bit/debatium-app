@@ -68,3 +68,11 @@ export const profileFromApi = (data: Record<string, unknown>): BasicInfoData & {
   judgeLevel: data.judgeLevel ? judgeLevelFromApi(data.judgeLevel as string) : undefined,
   tournamentEntries: Array.isArray(data.tournamentEntries) ? (data.tournamentEntries as Record<string, unknown>[]).map(tournamentEntryFromApi) : [],
 });
+
+export const profileToApi = (data: BasicInfoData & { tournamentEntries: TournamentEntry[] }): Record<string, unknown> => ({
+  fullName: data.fullName,
+  username: data.username,
+  institution: data.institution || "",
+  avatarURL: avatarUrlToApi(data.avatarUrl),
+  tournamentEntries: data.tournamentEntries.map(tournamentEntryToApi),
+});

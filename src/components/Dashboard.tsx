@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { SlidersHorizontal, Filter, Trash2, ChevronLeft, ChevronRight, Activity } from "lucide-react";
+import { SlidersHorizontal, Filter, Trash2, ChevronLeft, ChevronRight, Activity, Search } from "lucide-react";
+import { motion } from "motion/react";
 import { MatchCard, type MatchData } from "./MatchCard";
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
   onEvaluate?: (sparId: string) => void;
   onStartDebate?: (sparId: string) => void;
   onStartEvaluation?: (sparId: string) => void;
+  onHostSpar?: () => void;
 }
 
 type ViewMode = "Discover" | "My Spars" | "History";
@@ -39,9 +41,10 @@ export function Dashboard({
   const [selectedFormats, setSelectedFormats] = useState<FormatFilter[]>([]);
   const [selectedLevels, setSelectedLevels] = useState<LevelFilter[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => { setCurrentPage(1); }, [viewMode, selectedFormats, selectedLevels, selectedStatus]);
+  useEffect(() => { setCurrentPage(1); }, [viewMode, selectedFormats, selectedLevels, selectedStatus, searchTerm]);
 
   const sourceMatches = viewMode === "Discover" ? discoverMatches : viewMode === "History" ? historyMatches : myMatches;
 
@@ -57,47 +60,74 @@ export function Dashboard({
       });
       if (!ok) return false;
     }
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      const matchesName = m.tournamentName?.toLowerCase().includes(term);
+      const matchesMotion = m.motion?.toLowerCase().includes(term);
+      if (!matchesName && !matchesMotion) return false;
+    }
     return true;
   });
 
   const totalPages = Math.ceil(filteredMatches.length / ITEMS_PER_PAGE);
   const displayedMatches = filteredMatches.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
-  const activeFilterCount = selectedFormats.length + selectedLevels.length + selectedStatus.length;
+  const activeFilterCount = selectedFormats.length + selectedLevels.length + selectedStatus.length + (searchTerm ? 1 : 0);
 
   const toggle = <T,>(item: T, list: T[], setList: (l: T[]) => void) => {
     list.includes(item) ? setList(list.filter(i => i !== item)) : setList([...list, item]);
   };
 
-  const clearFilters = () => { setSelectedFormats([]); setSelectedLevels([]); setSelectedStatus([]); };
+  const clearFilters = () => { setSelectedFormats([]); setSelectedLevels([]); setSelectedStatus([]); setSearchTerm(""); };
 
   return (
-    <div className="max-w-[1600px] mx-auto w-full p-6 lg:p-10 space-y-8">
-      {/* View Mode Tabs + Filter Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 bg-white/60 backdrop-blur-md p-1 rounded-2xl border border-white shadow-sm">
-          {(["Discover", "My Spars", "History"] as const).map(mode => (
-            <button key={mode} onClick={() => setViewMode(mode)}
-              className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === mode ? "bg-primary-600 text-white shadow-md" : "text-primary-400 hover:bg-primary-50"}`}>
+    <div className="max-w-7xl mx-auto w-full p-6 lg:p-8 space-y-8">
+      {/* Header: Tabs + Actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {/* Tabs */}
+        <div className="flex items-center gap-8 border-b border-gray-100 md:border-none pb-2 md:pb-0">
+          {(["Find Spars", "Upcoming", "History"] as const).map(mode => (
+            <button 
+              key={mode} 
+              onClick={() => setViewMode(mode === "Find Spars" ? "Discover" : mode === "Upcoming" ? "My Spars" : "History")}
+              className={`pb-1 text-sm font-bold transition-all relative ${
+                (viewMode === "Discover" && mode === "Find Spars") || 
+                (viewMode === "My Spars" && mode === "Upcoming") || 
+                (viewMode === "History" && mode === "History")
+                ? "text-[#8C3A7A]" : "text-gray-400 hover:text-gray-600"
+              }`}
+            >
               {mode}
+              {((viewMode === "Discover" && mode === "Find Spars") || 
+                (viewMode === "My Spars" && mode === "Upcoming") || 
+                (viewMode === "History" && mode === "History")) && (
+                <motion.div layoutId="dashboardTab" className="absolute -bottom-1 left-0 right-0 h-0.5 bg-[#8C3A7A]" />
+              )}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button onClick={() => setIsFilterExpanded(!isFilterExpanded)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${isFilterExpanded || activeFilterCount > 0 ? "bg-primary-50 text-primary-300 border-primary-300/20" : "bg-white/60 text-primary-400 border-transparent hover:bg-white"}`}>
-            <SlidersHorizontal size={14} />
-            <span>Filters</span>
-            {activeFilterCount > 0 && (
-              <span className="bg-primary-300 text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full">{activeFilterCount}</span>
-            )}
+        {/* Actions */}
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => onHostSpar?.()}
+            className="px-6 py-2 bg-[#8C3A7A] text-white text-sm font-bold rounded-lg hover:bg-[#7a326a] transition-all shadow-sm flex items-center gap-2"
+          >
+            Host a Spar
           </button>
-          {onRefresh && (
-            <button onClick={onRefresh} disabled={isLoading}
-              className="p-2 rounded-xl text-primary-400 bg-white/60 hover:bg-white transition-all border border-transparent shadow-sm disabled:opacity-50">
-              <Activity size={18} className={isLoading ? "animate-spin" : ""} />
+          
+          <div className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg px-3 py-1.5 w-full md:w-64 group focus-within:border-[#8C3A7A] transition-colors">
+            <Search size={14} className="text-gray-400" />
+            <input 
+              type="text" 
+              placeholder="Search spars..." 
+              className="bg-transparent border-none outline-none text-xs text-gray-800 placeholder-gray-400 flex-1"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <button onClick={() => setIsFilterExpanded(!isFilterExpanded)} className="text-gray-400 hover:text-gray-600">
+               <SlidersHorizontal size={14} />
             </button>
-          )}
+          </div>
         </div>
       </div>
 

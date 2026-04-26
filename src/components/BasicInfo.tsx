@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { User, Mail, AtSign, Building2, X } from "lucide-react";
+import { useState, useRef } from "react";
+import { Camera } from "lucide-react";
 import type { BasicInfoData, ValidationErrors } from "../types";
 import { AVATAR_PRESETS } from "../utils/apiMappers";
 
@@ -10,91 +10,115 @@ interface Props {
 }
 
 export function BasicInfo({ data, onChange, errors }: Props) {
-  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      // In a real app we would upload the file here and get a URL.
+      // For now we'll just set it as a preview blob or use a random preset to simulate.
+      const preset = AVATAR_PRESETS[Math.floor(Math.random() * AVATAR_PRESETS.length)];
+      onChange({ ...data, avatarUrl: preset });
+    }
+  };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
-        <div className="shrink-0">
-          <div className="relative w-24">
-            <div className="w-24 h-24 rounded-[2rem] overflow-hidden border-4 border-white shadow-xl bg-primary-50">
-              <img src={data.avatarUrl || AVATAR_PRESETS[0]} alt="Profile" className="w-full h-full object-cover" />
-            </div>
-            <button type="button" onClick={() => setShowAvatarPicker(true)}
-              className="absolute -bottom-2 -right-2 bg-primary-600 text-white p-2 rounded-xl shadow-md border-2 border-white hover:scale-110 transition-transform cursor-pointer text-xs font-bold">
-              ✏️
-            </button>
-          </div>
+    <div className="flex flex-col md:flex-row items-start gap-12 md:gap-24 mt-8">
+      {/* Left: Avatar Upload */}
+      <div className="w-full md:w-48 shrink-0 flex flex-col items-center">
+        <div className="relative w-40 h-40 rounded-3xl overflow-hidden bg-gray-100 mb-6 border-4 border-white shadow-sm">
+          <img 
+             src={data.avatarUrl || "https://api.dicebear.com/7.x/notionists/svg?seed=Felix"} 
+             alt="Profile" 
+             className="w-full h-full object-cover" 
+          />
+          <button 
+             type="button" 
+             onClick={() => fileInputRef.current?.click()}
+             className="absolute bottom-2 right-2 bg-[#8C3A7A] text-white p-2 rounded-lg shadow-md hover:bg-[#7a326a] transition-colors"
+          >
+            <Camera size={16} />
+          </button>
         </div>
-        <div className="flex-1 space-y-3">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-primary-300/10 rounded-full text-primary-300 mt-1"><User size={20} /></div>
-            <div>
-              <h2 className="text-2xl font-bold text-primary-600 tracking-tight mb-2">Basic Info</h2>
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 bg-primary-50 text-primary-400 text-xs font-bold rounded-full border border-primary-300/20">Judge level: {data.judgeLevel || "Novice"}</span>
-                <span className="px-3 py-1 bg-primary-50 text-primary-400 text-xs font-bold rounded-full border border-primary-300/20">Debater level: {data.debaterLevel || "Novice"}</span>
-              </div>
-            </div>
-          </div>
+        
+        <input 
+          type="file" 
+          ref={fileInputRef} 
+          className="hidden" 
+          accept="image/jpeg, image/png" 
+          onChange={handleFileChange} 
+        />
+        
+        <div className="w-full space-y-2">
+          <button 
+             type="button" 
+             onClick={() => fileInputRef.current?.click()}
+             className="w-full py-2.5 bg-[#8C3A7A] text-white text-xs font-bold rounded-lg shadow-sm hover:bg-[#7a326a] transition-colors"
+          >
+            Upload Photo
+          </button>
+          <button 
+             type="button" 
+             onClick={() => onChange({ ...data, avatarUrl: "" })}
+             className="w-full py-2.5 bg-white border border-gray-300 text-gray-800 text-xs font-bold rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            Remove current
+          </button>
         </div>
+        <p className="text-[10px] text-gray-400 font-bold mt-4 uppercase tracking-wider">
+          JPEG OR PNG. MAX SIZE 2MB.
+        </p>
       </div>
 
-      {showAvatarPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setShowAvatarPicker(false)}>
-          <div className="bg-white rounded-3xl shadow-2xl p-6 w-[320px]" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-primary-600">Choose Avatar</h3>
-              <button type="button" onClick={() => setShowAvatarPicker(false)} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-400 hover:text-primary-300 transition-colors"><X size={16} /></button>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {AVATAR_PRESETS.map((url, idx) => (
-                <button key={idx} type="button" onClick={() => { onChange({ ...data, avatarUrl: url }); setShowAvatarPicker(false); }}
-                  className={`w-full aspect-square rounded-2xl overflow-hidden border-2 transition-all hover:scale-105 ${data.avatarUrl === url ? "border-primary-300 shadow-md shadow-primary-50" : "border-transparent hover:border-primary-200"}`}>
-                  <img src={url} alt={`Avatar ${idx + 1}`} className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Right: Form Fields */}
+      <div className="flex-1 w-full space-y-8 max-w-lg">
+        <h3 className="text-[10px] font-bold text-[#8C3A7A] uppercase tracking-widest mb-6">
+          FUNDAMENTAL IDENTITY
+        </h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-1 md:col-span-2">
-          <label className="text-sm font-medium text-primary-400 ml-1">Full Name</label>
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><User size={16} className="text-primary-400/50 group-focus-within:text-primary-300 transition-colors" /></div>
-            <input type="text" value={data.fullName} maxLength={100} onChange={(e) => onChange({ ...data, fullName: e.target.value })}
-              className={`w-full pl-10 pr-4 py-3.5 bg-primary-50 border text-primary-600 font-medium ${errors.fullName ? "border-red-400 ring-2 ring-red-100" : "border-white focus:ring-2 focus:ring-primary-200"} rounded-xl outline-none transition-all placeholder-primary-400/30 shadow-inner`}
-              placeholder="Nguyen Van A" />
-          </div>
-          {errors.fullName && <p className="text-xs text-red-500 ml-1">{errors.fullName}</p>}
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-gray-800 uppercase tracking-widest">
+            FULL NAME *
+          </label>
+          <input 
+            type="text" 
+            value={data.fullName} 
+            maxLength={100} 
+            onChange={(e) => onChange({ ...data, fullName: e.target.value })}
+            className={`w-full py-3 bg-transparent border-b-2 text-sm text-gray-800 outline-none transition-colors ${errors.fullName ? "border-red-400" : "border-[#8C3A7A] focus:border-[#8C3A7A]"}`}
+            placeholder="e.g. Julian Sterling" 
+          />
+          {errors.fullName && <p className="text-[10px] text-red-500 font-bold uppercase mt-1">{errors.fullName}</p>}
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-medium text-primary-400 ml-1">Email</label>
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Mail size={16} className="text-primary-400/50" /></div>
-            <input type="email" value={data.email || ""} readOnly className="w-full pl-10 pr-4 py-3.5 bg-primary-50/50 border border-white text-primary-600/50 font-medium rounded-xl outline-none cursor-not-allowed shadow-inner" />
+          <label className="text-[10px] font-bold text-gray-800 uppercase tracking-widest">
+            USERNAME *
+          </label>
+          <div className="relative">
+             <span className="absolute left-0 top-1/2 -translate-y-1/2 text-[#8C3A7A] text-sm font-bold">@</span>
+             <input 
+               type="text" 
+               value={(data.username || "").startsWith('@') ? (data.username || "").slice(1) : (data.username || "")} 
+               onChange={(e) => onChange({ ...data, username: `@${e.target.value.replace(/^@/, '')}` })}
+               className={`w-full pl-5 py-3 bg-transparent border-b text-sm text-gray-600 outline-none transition-colors ${errors.username ? "border-red-400" : "border-gray-300 focus:border-[#8C3A7A]"}`}
+               placeholder="j_sterling_architect" 
+             />
           </div>
+          {errors.username && <p className="text-[10px] text-red-500 font-bold uppercase mt-1">{errors.username}</p>}
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-medium text-primary-400 ml-1">Username</label>
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><AtSign size={16} className="text-primary-400/50 group-focus-within:text-primary-300 transition-colors" /></div>
-            <input type="text" value={data.username} onChange={(e) => onChange({ ...data, username: e.target.value })}
-              className={`w-full pl-10 pr-4 py-3.5 bg-primary-50 border text-primary-600 font-medium ${errors.username ? "border-red-400 ring-2 ring-red-100" : "border-white focus:ring-2 focus:ring-primary-200"} rounded-xl outline-none transition-all placeholder-primary-400/30 shadow-inner`}
-              placeholder="unique_user_123" />
-          </div>
-          {errors.username && <p className="text-xs text-red-500 ml-1">{errors.username}</p>}
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-sm font-medium text-primary-400 ml-1 flex items-center gap-2"><Building2 size={16} /> Institution <span className="text-primary-400/60 font-normal">(Optional)</span></label>
-          <input type="text" maxLength={200} value={data.institution || ""} onChange={(e) => onChange({ ...data, institution: e.target.value })}
-            className="w-full px-4 py-3.5 bg-primary-50 border border-white text-primary-600 font-medium rounded-xl outline-none focus:ring-2 focus:ring-primary-200 transition-all placeholder-primary-400/30 shadow-inner"
-            placeholder="e.g. Yale Debate" />
+          <label className="text-[10px] font-bold text-gray-800 uppercase tracking-widest">
+            INSTITUTION
+          </label>
+          <input 
+            type="text" 
+            maxLength={200} 
+            value={data.institution || ""} 
+            onChange={(e) => onChange({ ...data, institution: e.target.value })}
+            className="w-full py-3 bg-transparent border-b border-gray-300 text-sm text-gray-600 outline-none focus:border-[#8C3A7A] transition-colors"
+            placeholder="Oxford Union or Independent Researcher" 
+          />
         </div>
       </div>
     </div>
